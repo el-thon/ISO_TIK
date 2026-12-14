@@ -36,7 +36,7 @@ const roleLabel = (role, fallback) => {
   const name = role?.name || fallback
   const display = role?.display_name
   if (!display || display === name) return name || fallback
-  return `${display} (${name})`
+  return `${display}`
 }
 
 export default function UsersManagementTab() {

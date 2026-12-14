@@ -286,7 +286,17 @@ Untuk menjalankan seeder tanpa reset database:
 podman exec iso-tik-be-app php artisan db:seed --force
 ```
 
-Seeder bersifat idempotent, jadi aman dijalankan ulang. Seeder menggunakan `updateOrCreate` agar data master tidak duplikat.
+Untuk membuat akun Admin dan Product Owner, aktifkan `SEED_PRODUCTION_ADMIN` dan `SEED_PRODUCTION_PRODUCT_OWNER` di `.env`. Isi `PRODUCTION_ADMIN_PASSWORD` dan `PRODUCTION_PRODUCT_OWNER_PASSWORD`. Nama akun dapat diatur melalui `PRODUCTION_ADMIN_NAME` dan `PRODUCTION_PRODUCT_OWNER_NAME`. Setiap password perlu minimal 12 karakter dengan huruf besar dan kecil, angka, dan simbol, dengan batas 72 byte.
+
+Alamat login ditetapkan langsung di `database/seeders/Auth/ProductionUserSeeder.php` sebagai `admin@iso-tik.test` dan `product-owner@iso-tik.test`. Ganti dengan dua alamat inbox aktif sebelum menguji pengiriman OTP. Email akun akan menjadi tujuan OTP jika akun belum mempunyai alamat kontak yang diutamakan.
+
+Gunakan `SEED_DEMO_DATA=false` bila tidak ingin menjalankan seeder demo. Untuk menjalankan seeder akun saja pada database yang sudah mempunyai role sistem:
+
+```powershell
+podman exec iso-tik-be-app php artisan db:seed --class='Database\Seeders\Auth\ProductionUserSeeder' --force
+```
+
+Seeder akun menambahkan role ke akun aktif yang cocok dengan email konfigurasi. Saat dijalankan ulang, password akun dan penugasan role aktif yang sudah ada tetap digunakan.
 
 ### 10.4 Reset Database dan Seed Ulang
 

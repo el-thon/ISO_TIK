@@ -7,6 +7,7 @@ use App\Models\Content\TopicDocumentMaster;
 use App\Models\System\Setting;
 use App\Models\User;
 use Database\Seeders\Auth\ProductionUserSeeder;
+use Database\Seeders\Auth\SystemRolesSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -20,10 +21,8 @@ class ProductionSeederTest extends TestCase
         'SEED_PRODUCTION_ADMIN',
         'SEED_PRODUCTION_PRODUCT_OWNER',
         'PRODUCTION_ADMIN_NAME',
-        'PRODUCTION_ADMIN_EMAIL',
         'PRODUCTION_ADMIN_PASSWORD',
         'PRODUCTION_PRODUCT_OWNER_NAME',
-        'PRODUCTION_PRODUCT_OWNER_EMAIL',
         'PRODUCTION_PRODUCT_OWNER_PASSWORD',
         'DEMO_USER_PASSWORD',
     ];
@@ -87,34 +86,37 @@ class ProductionSeederTest extends TestCase
         config(['app.env' => 'production']);
         $this->setEnv('SEED_PRODUCTION_ADMIN', 'true');
         $this->setEnv('PRODUCTION_ADMIN_NAME', 'Production Admin');
-        $this->setEnv('PRODUCTION_ADMIN_EMAIL', 'production.admin.seed@example.com');
         $this->setEnv('PRODUCTION_ADMIN_PASSWORD', 'StrongProductionPassword123!');
         $this->setEnv('SEED_PRODUCTION_PRODUCT_OWNER', 'true');
         $this->setEnv('PRODUCTION_PRODUCT_OWNER_NAME', 'Production Product Owner');
-        $this->setEnv('PRODUCTION_PRODUCT_OWNER_EMAIL', 'production.po.seed@example.com');
         $this->setEnv('PRODUCTION_PRODUCT_OWNER_PASSWORD', 'AnotherStrongPassword123!');
 
-        $this->seed(\Database\Seeders\Auth\RoleSeeder::class);
+        $this->seed(SystemRolesSeeder::class);
         $this->seed(ProductionUserSeeder::class);
 
-        $admin = User::where('email', 'production.admin.seed@example.com')->firstOrFail();
-        $productOwner = User::where('email', 'production.po.seed@example.com')->firstOrFail();
+        $admin = User::where('email', 'admin@iso-tik.test')->firstOrFail();
+        $productOwner = User::where('email', 'product-owner@iso-tik.test')->firstOrFail();
 
         $this->assertTrue($admin->hasRole('admin'));
         $this->assertTrue($productOwner->hasRole('product_owner'));
         $this->assertSame('active', $admin->status);
         $this->assertFalse(Hash::check('password', $admin->password_hash));
         $this->assertTrue(Hash::check('StrongProductionPassword123!', $admin->password_hash));
+
+        $this->setEnv('PRODUCTION_ADMIN_PASSWORD', 'ChangedProductionPassword123!');
+        $this->seed(ProductionUserSeeder::class);
+
+        $this->assertSame($admin->password_hash, $admin->fresh()->password_hash);
+        $this->assertSame(1, $admin->roles()->where('name', 'admin')->count());
     }
 
     public function test_production_user_seeder_rejects_weak_passwords(): void
     {
         config(['app.env' => 'production']);
         $this->setEnv('SEED_PRODUCTION_ADMIN', 'true');
-        $this->setEnv('PRODUCTION_ADMIN_EMAIL', 'production.weak.seed@example.com');
         $this->setEnv('PRODUCTION_ADMIN_PASSWORD', 'password');
 
-        $this->seed(\Database\Seeders\Auth\RoleSeeder::class);
+        $this->seed(SystemRolesSeeder::class);
 
         $this->expectException(InvalidArgumentException::class);
 

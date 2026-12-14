@@ -104,50 +104,28 @@ Akses: `http://localhost:5173`
 
 ### Environment
 
-Buat file `.env` (opsional) dari `.env.example`.
+Salin `.env.example` ke `.env` jika perlu mengubah konfigurasi Vite atau nama key penyimpanan browser. Saat memakai Compose, nilai pada bagian `environment` di Compose lebih diutamakan. Alamat API tetap `/api/v1`; Vite meneruskan permintaan ke Laravel.
 
-Contoh variabel:
+### Compose dengan hot reload
 
-```env
-VITE_API_BASE_URL=http://localhost:8080/api/v1
-VITE_FEATURE_RICH_TEXT=true
+Dari root repositori, jalankan keduanya bersama PostgreSQL:
+
+```powershell
+podman compose up -d --build
 ```
 
-## Build & Deploy
+Kalau backend sudah berjalan dari `iso-tik-be/docker-compose.yml`, jalankan frontend saja dari root repositori:
 
-### Build lokal
-
-```bash
-npm run build
-npm run preview
+```powershell
+podman build -t iso-tik-fe:dev -f ISO-TIK-FE-v2/Dockerfile.dev ISO-TIK-FE-v2
+podman compose -f ISO-TIK-FE-v2/docker-compose.dev.yml up -d --no-build
 ```
 
-### Docker (single service)
+Buka `http://localhost:5173`. Kedua perintah Compose menjalankan Vite dengan hot reload. Source di-mount ke `/app`, dan polling diaktifkan secara bawaan agar perubahan dari editor Windows terlihat dari container. Gunakan satu perintah Compose frontend pada satu waktu.
 
-```bash
-docker build -t iso-tik-fe .
-docker run -d -p 5173:80 --name iso-tik-fe iso-tik-fe
-```
+Compose frontend terpisah bergabung ke jaringan backend `iso-tik-be_default` dan memakai `http://app:8080` sebagai proxy. Jika proyek backend memakai nama jaringan berbeda, sesuaikan `BACKEND_NETWORK` saat menjalankan Compose. Jika `package-lock.json` berubah, jalankan `podman exec iso-tik-fe-dev npm ci --legacy-peer-deps` lalu `podman restart iso-tik-fe-dev` agar volume dependensi mengikuti lockfile.
 
-### Docker Compose
-
-### Development (hot reload)
-
-Gunakan docker compose versi development agar Vite dev server berjalan dengan hot reload.
-
-```
-docker compose -f docker-compose.dev.yml up --build
-```
-
-Catatan:
-
-- Port dev server: `http://localhost:5173`
-- Source code di-mount ke container (`.:/app`), jadi perubahan file langsung ter-refresh.
-- Jika Anda ingin akses API lokal, pastikan backend berjalan di `http://localhost:8080` atau ubah env di `docker-compose.dev.yml`.
-
-```bash
-docker-compose up --build -d
-```
+Lihat [prompt setup dari awal](../PROMPT-SETUP-ISO-TIK.md) untuk konfigurasi backend, frontend, SMTP, dan akun seed.
 
 ## Script NPM
 

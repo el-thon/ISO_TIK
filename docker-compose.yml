@@ -2,14 +2,20 @@ services:
   frontend:
     build:
       context: ./ISO-TIK-FE-v2
-      dockerfile: Dockerfile
-      args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api/v1}
-        VITE_STORAGE_BASE_URL: ${VITE_STORAGE_BASE_URL:-http://localhost:8080}
-    image: iso-tik-fe:latest
-    container_name: iso-tik-fe-prod
+      dockerfile: Dockerfile.dev
+    image: iso-tik-fe:dev
+    container_name: iso-tik-fe-dev
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    environment:
+      NODE_ENV: development
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+      VITE_PROXY_TARGET: ${VITE_PROXY_TARGET:-http://app:8080}
+      VITE_STORAGE_BASE_URL: ${VITE_STORAGE_BASE_URL:-http://localhost:8080}
+      VITE_USE_POLLING: ${VITE_USE_POLLING:-true}
+    volumes:
+      - ./ISO-TIK-FE-v2:/app:Z
+      - iso-tik-fe-node-modules:/app/node_modules
     depends_on:
       - app
     restart: unless-stopped
@@ -60,5 +66,6 @@ services:
       retries: 12
 
 volumes:
+  iso-tik-fe-node-modules:
   iso-tik-be-postgres-data:
   iso-tik-be-composer-cache:

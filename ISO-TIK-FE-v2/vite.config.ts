@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      strictPort: true,
+      watch: env.VITE_USE_POLLING === 'true' ? { usePolling: true } : undefined,
       // Proxy API requests to backend to avoid CORS in development
       proxy: {
         '/api': {
